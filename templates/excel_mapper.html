@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DataSync — Product Mapper</title>
+  
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../static/excel_mapper.css">
+ 
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <div class="sidebar-top">
+      <span class="logo-span">AutoShopify</span>
+      <button id="toggleBtn">◀</button>
+    </div>
+    
+    <div class="nav-list">
+      <button class="nav-item active" data-page="dashboard">
+        <span class="nav-icon">⊞</span>
+        <span class="nav-label">Dashboard</span>
+      </button>
+      <button class="nav-item" data-page="mapper">
+        <span class="nav-icon">⇄</span>
+        <span class="nav-label">Product Mapper</span>
+      </button>
+    </div>
+
+    <div class="sidebar-footer">
+      <span class="version-badge">v1.0 · Beta</span>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main id="main">
+    
+    <!-- PAGE 1: DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Dashboard</h1>
+          <p class="page-subtitle">Welcome back. More widgets coming soon.</p>
+        </div>
+      </div>
+      <div class="empty-state">
+        <div class="empty-icon">⊞</div>
+        <h2 class="empty-title">Dashboard is under construction</h2>
+        <p class="empty-desc">Analytics, charts and key metrics will appear here<br>in a future release. Stay tuned!</p>
+      </div>
+    </div>
+
+    <!-- PAGE 2: MAPPER LIST VIEW -->
+    <div class="page" id="page-list">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Product Mapper</h1>
+          <p class="page-subtitle">Manage your product data mappings and exports.</p>
+        </div>
+        <button id="btnNewEntry" class="btn-primary">＋ Create New Entry</button>
+      </div>
+
+      <div id="listEmpty" class="empty-state">
+        <div class="empty-icon">⇄</div>
+        <h2 class="empty-title">No mappings yet</h2>
+        <p class="empty-desc">Click 'Create New Entry' to upload your first product<br>file and map its columns to our standard schema.</p>
+        <button id="btnNewEntryEmpty" class="btn-primary">＋ Create New Entry</button>
+      </div>
+
+      <div id="listTable" class="list-card" style="display:none;">
+        <table>
+          <thead>
+            <tr>
+              <th>Source File</th>
+              <th>Output File</th>
+              <th>Mapped</th>
+              <th>Rows</th>
+              <th>Created</th>
+              <th>Download</th>
+            </tr>
+          </thead>
+          <tbody id="mappingsBody">
+            <!-- Rows injected by JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PAGE 3: UPLOAD VIEW -->
+    <div class="page" id="page-upload">
+      <button class="back-btn" id="backFromUpload">← Back to list</button>
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Upload Excel File</h1>
+          <p class="page-subtitle">Upload your product spreadsheet to begin column mapping.</p>
+        </div>
+      </div>
+
+      <div id="dropzone">
+        <div id="dropContent">
+          <div class="drop-icon">⬆</div>
+          <p class="drop-text">Drag & drop your Excel / CSV file here</p>
+          <p class="drop-hint">or click to browse · .xlsx · .xls · .csv</p>
+        </div>
+        <div id="dropParsing" style="display:none;">
+          <div class="spinner"></div>
+          <p class="drop-text">Parsing file…</p>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none;">
+
+      <div class="schema-preview">
+        <div class="schema-label">Our Fixed Schema — 15 Columns</div>
+        <div class="chip-container" id="schemaChips">
+          <!-- Chips injected by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 4: MAPPING VIEW -->
+    <div class="page" id="page-mapping">
+      <button class="back-btn" id="backFromMapping">← Back</button>
+      
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Map Columns</h1>
+          <p class="page-subtitle" id="mappingSubtitle">filename · 0 rows · 0 source columns</p>
+        </div>
+        <div class="progress-widget">
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+          <div id="progressLabel">0/15 mapped (0%)</div>
+        </div>
+      </div>
+
+      <div class="mapping-card">
+        <div class="mapping-head">
+          <div>Fixed Schema Column</div>
+          <div></div>
+          <div>Your File Column</div>
+          <div>Preview</div>
+        </div>
+        <div id="mappingRows">
+          <!-- Mapping rows injected by JS -->
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <button id="btnCancelMapping" class="btn-secondary">Cancel</button>
+        <button id="btnGenerate" class="btn-primary">⚡ Generate Mapped File</button>
+      </div>
+    </div>
+
+    <!-- PAGE 5: DONE VIEW -->
+    <div class="page" id="page-done">
+      <div class="done-card">
+        <div class="success-icon">✓</div>
+        <h2 id="doneTitle">File Generated Successfully!</h2>
+        <p id="doneDesc">Your mapped Excel file is ready. X of 15 columns were mapped from filename.</p>
+        <a id="doneDownload" href="#" download class="dl-btn">⬇ Download File</a>
+        <div class="done-buttons">
+          <button id="btnBackToList" class="btn-secondary">← Back to List</button>
+          <button id="btnMapAnother" class="btn-outline">＋ Map Another File</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- JAVASCRIPT -->
+  <script>
+    const FIXED_HEADERS = [
+      "Product ID", "Product Name", "Category", "Sub Category",
+      "Brand", "SKU", "Barcode", "Unit Price", "Sale Price",
+      "Stock Quantity", "Unit of Measure", "Description",
+      "Tags", "Supplier Name", "Country of Origin"
+    ];
+
+    let mappings = [];
+    let uploadedFile = null;
+    let uploadedHeaders = [];
+    let uploadedRows = [];
+    let columnMap = {};
+    let outputUrl = null;
+    let outputFilename = "";
+
+    function showPage(pageId) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById(pageId).classList.add('active');
+    }
+
+    function formatDate(ts) {
+      return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function renderMappingsList() {
+      const listEmpty = document.getElementById('listEmpty');
+      const listTable = document.getElementById('listTable');
+      const tbody = document.getElementById('mappingsBody');
+
+      tbody.innerHTML = '';
+
+      if (mappings.length === 0) {
+        listEmpty.style.display = 'block';
+        listTable.style.display = 'none';
+      } else {
+        listEmpty.style.display = 'none';
+        listTable.style.display = 'block';
+
+        mappings.forEach(entry => {
+          const tr = document.createElement('tr');
+          
+          tr.innerHTML = `
+            <td class="td-file">📄 ${entry.sourceName}</td>
+            <td class="td-file">📊 ${entry.outputName}</td>
+            <td><span class="badge-mapped">${entry.mappedCount}/15</span></td>
+            <td class="td-dim">${entry.rowCount}</td>
+            <td class="td-dim">${formatDate(entry.createdAt)}</td>
+            <td><a class="dl-link" href="${entry.url}" download="${entry.outputName}">⬇ Download</a></td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+    }
+
+    function resetFlow() {
+      uploadedFile = null;
+      uploadedHeaders = [];
+      uploadedRows = [];
+      columnMap = {};
+      outputUrl = null;
+      outputFilename = "";
+      document.getElementById('mappingRows').innerHTML = "";
+      document.getElementById('progressFill').style.width = "0%";
+      document.getElementById('progressLabel').textContent = "0/15 mapped (0%)";
+      document.getElementById('fileInput').value = '';
+    }
+
+    function updateProgress() {
+      let mappedCount = 0;
+      for (const key of FIXED_HEADERS) {
+        if (columnMap[key]) {
+          mappedCount++;
+        }
+      }
+      const pct = Math.round((mappedCount / 15) * 100);
+      document.getElementById('progressFill').style.width = pct + "%";
+      document.getElementById('progressLabel').textContent = `${mappedCount}/15 mapped (${pct}%)`;
+    }
+
+    function buildMappingView() {
+      document.getElementById('mappingSubtitle').textContent = 
+        `${uploadedFile.name} · ${uploadedRows.length} rows · ${uploadedHeaders.length} source columns`;
+      
+      const container = document.getElementById('mappingRows');
+      container.innerHTML = '';
+
+      FIXED_HEADERS.forEach(fixedHeader => {
+        const row = document.createElement('div');
+        row.className = 'mapping-row';
+
+        // Select options
+        let optionsHtml = `<option value="">— not mapped —</option>`;
+        uploadedHeaders.forEach(sh => {
+          const selected = (columnMap[fixedHeader] === sh) ? 'selected' : '';
+          optionsHtml += `<option value="${sh}" ${selected}>${sh}</option>`;
+        });
+
+        const isMappedClass = columnMap[fixedHeader] ? 'mapped' : '';
+
+        // Initial preview
+        let previewVal = "—";
+        if (columnMap[fixedHeader] && uploadedRows.length > 0) {
+          const sIndex = uploadedHeaders.indexOf(columnMap[fixedHeader]);
+          if (sIndex !== -1 && uploadedRows[0][sIndex] !== undefined) {
+            previewVal = uploadedRows[0][sIndex];
+          }
+        }
+
+        row.innerHTML = `
+          <div class="fixed-col">${fixedHeader}</div>
+          <div class="arrow">→</div>
+          <div>
+            <select class="map-select ${isMappedClass}" data-fixed="${fixedHeader}">
+              ${optionsHtml}
+            </select>
+          </div>
+          <div class="preview-val" id="preview-${fixedHeader.replace(/\s+/g, '-')}">${previewVal}</div>
+        `;
+        
+        container.appendChild(row);
+
+        const selectEl = row.querySelector('.map-select');
+        selectEl.addEventListener('change', (e) => {
+          const val = e.target.value;
+          columnMap[fixedHeader] = val;
+          
+          if (val) {
+            e.target.classList.add('mapped');
+          } else {
+            e.target.classList.remove('mapped');
+          }
+
+          let pVal = "—";
+          if (val && uploadedRows.length > 0) {
+            const idx = uploadedHeaders.indexOf(val);
+            if (idx !== -1 && uploadedRows[0][idx] !== undefined) {
+              pVal = uploadedRows[0][idx];
+            }
+          }
+          row.querySelector('.preview-val').textContent = pVal;
+
+          updateProgress();
+        });
+      });
+
+      updateProgress();
+    }
+
+    async function handleFile(file) {
+      if (!file) return;
+
+      const dropzone = document.getElementById('dropzone');
+      const dropContent = document.getElementById('dropContent');
+      const dropParsing = document.getElementById('dropParsing');
+
+      dropContent.style.display = 'none';
+      dropParsing.style.display = 'block';
+
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const firstSheetName = wb.SheetNames[0];
+        const ws = wb.Sheets[firstSheetName];
+        
+        const data = XLSX.utils.sheet_to_json(ws, { header: 1 });
+        
+        if (data.length === 0) {
+          alert("File is empty.");
+          throw new Error("Empty file");
+        }
+
+        uploadedHeaders = data[0] || [];
+        // Fill empty headers with placeholders if needed
+        uploadedHeaders = uploadedHeaders.map((h, i) => h ? String(h).trim() : `Column ${i+1}`);
+        
+        uploadedRows = data.slice(1).filter(row => row.length > 0);
+        uploadedFile = file;
+        columnMap = {};
+
+        // Auto-map by case-insensitive matching
+        const uploadHeadersLower = uploadedHeaders.map(h => h.toLowerCase());
+        FIXED_HEADERS.forEach(fh => {
+          const fhLower = fh.toLowerCase();
+          const matchIndex = uploadHeadersLower.indexOf(fhLower);
+          if (matchIndex !== -1) {
+            columnMap[fh] = uploadedHeaders[matchIndex];
+          }
+        });
+
+        buildMappingView();
+        showPage('page-mapping');
+      } catch (err) {
+        console.error(err);
+      } finally {
+        dropContent.style.display = 'block';
+        dropParsing.style.display = 'none';
+        document.getElementById('fileInput').value = '';
+      }
+    }
+
+    async function generateOutput() {
+      const btn = document.getElementById('btnGenerate');
+      btn.disabled = true;
+      btn.textContent = "Generating…";
+
+      try {
+        // Yield to let UI update
+        await new Promise(r => setTimeout(r, 50));
+
+        const outputRows = [];
+        uploadedRows.forEach(uRow => {
+          const outObj = {};
+          FIXED_HEADERS.forEach(fh => {
+            const mappedSrc = columnMap[fh];
+            if (mappedSrc) {
+              const srcIdx = uploadedHeaders.indexOf(mappedSrc);
+              outObj[fh] = srcIdx !== -1 ? uRow[srcIdx] : "";
+            } else {
+              outObj[fh] = "";
+            }
+          });
+          outputRows.push(outObj);
+        });
+
+        const ws = XLSX.utils.json_to_sheet(outputRows, { header: FIXED_HEADERS });
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Mapped Products");
+        const wbout = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+        const blob = new Blob([wbout], { type: "application/octet-stream" });
+        
+        outputUrl = URL.createObjectURL(blob);
+        const originalName = uploadedFile.name.replace(/\.[^.]+$/, "");
+        outputFilename = `mapped_${originalName}_${Date.now()}.xlsx`;
+
+        let mappedCount = 0;
+        for (const key of FIXED_HEADERS) {
+          if (columnMap[key]) mappedCount++;
+        }
+
+        mappings.push({
+          id: Date.now(),
+          sourceName: uploadedFile.name,
+          outputName: outputFilename,
+          mappedCount: mappedCount,
+          rowCount: uploadedRows.length,
+          createdAt: Date.now(),
+          url: outputUrl
+        });
+
+        document.getElementById('doneDesc').textContent = 
+          `Your mapped Excel file is ready. ${mappedCount} of 15 columns were mapped from ${uploadedFile.name}.`;
+        
+        const dlBtn = document.getElementById('doneDownload');
+        dlBtn.href = outputUrl;
+        dlBtn.download = outputFilename;
+
+        renderMappingsList();
+        showPage('page-done');
+
+      } catch (err) {
+        console.error(err);
+        alert("Error generating file.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "⚡ Generate Mapped File";
+      }
+    }
+
+    // DOM Ready Wiring
+    document.addEventListener('DOMContentLoaded', () => {
+      
+      // Populate schema chips
+      const chipsContainer = document.getElementById('schemaChips');
+      FIXED_HEADERS.forEach(h => {
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.textContent = h;
+        chipsContainer.appendChild(chip);
+      });
+
+      // Sidebar Toggle
+      const sidebar = document.getElementById('sidebar');
+      const toggleBtn = document.getElementById('toggleBtn');
+      toggleBtn.addEventListener('click', () => {
+        sidebar.classList.toggle('collapsed');
+        toggleBtn.textContent = sidebar.classList.contains('collapsed') ? '▶' : '◀';
+      });
+
+      // Nav Items
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const p = btn.dataset.page;
+          if (p === 'dashboard') showPage('page-dashboard');
+          if (p === 'mapper') {
+            renderMappingsList();
+            showPage('page-list');
+          }
+        });
+      });
+
+      // Navigation Buttons
+      document.getElementById('btnNewEntry').addEventListener('click', () => showPage('page-upload'));
+      document.getElementById('btnNewEntryEmpty').addEventListener('click', () => showPage('page-upload'));
+      document.getElementById('backFromUpload').addEventListener('click', () => showPage('page-list'));
+      
+      document.getElementById('backFromMapping').addEventListener('click', () => { 
+        resetFlow(); 
+        showPage('page-list'); 
+      });
+      document.getElementById('btnCancelMapping').addEventListener('click', () => { 
+        resetFlow(); 
+        showPage('page-list'); 
+      });
+      
+      document.getElementById('btnGenerate').addEventListener('click', generateOutput);
+      
+      document.getElementById('btnBackToList').addEventListener('click', () => { 
+        resetFlow(); 
+        showPage('page-list'); 
+      });
+      document.getElementById('btnMapAnother').addEventListener('click', () => { 
+        resetFlow(); 
+        showPage('page-upload'); 
+      });
+
+      // Dropzone Events
+      const dropzone = document.getElementById('dropzone');
+      const fileInput = document.getElementById('fileInput');
+
+      dropzone.addEventListener('click', () => fileInput.click());
+      dropzone.addEventListener('dragover', e => { 
+        e.preventDefault(); 
+        dropzone.classList.add('drag-over'); 
+      });
+      dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('drag-over');
+      });
+      dropzone.addEventListener('drop', e => { 
+        e.preventDefault(); 
+        dropzone.classList.remove('drag-over'); 
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          handleFile(e.dataTransfer.files[0]);
+        }
+      });
+      fileInput.addEventListener('change', e => {
+        if (e.target.files && e.target.files.length > 0) {
+          handleFile(e.target.files[0]);
+        }
+      });
+
+    });
+  </script>
+</body>
+</html>
