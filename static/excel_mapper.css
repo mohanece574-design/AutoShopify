@@ -296,6 +296,7 @@
     }
 
     /* EMPTY STATES */
+     /* EMPTY STATES */
     .empty-state {
       border: 2px dashed var(--border2);
       background: var(--surface);
@@ -574,3 +575,5 @@
       gap: 12px;
       margin-top: 12px;
     }
+
+    
